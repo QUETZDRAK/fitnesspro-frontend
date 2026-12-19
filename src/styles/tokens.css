@@ -1,0 +1,43 @@
+/* FITNESS PRO · tokens de diseño (paleta corporativa QUETZDRAK) */
+:root, [data-theme='dark'] {
+  --bg: #0B0B10;
+  --bg-2: #111116;
+  --card: #191820;
+  --card-hover: #201f29;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #FFFFFF;
+  --text-2: #D1D5DB;
+  --text-3: #85838F;
+  --primary: #6D28FF;
+  --primary-2: #8B2BFF;
+  --accent: #C026D3;
+  --on-primary: #FFFFFF;
+  --link: #B794FF;
+  --glow: 0 0 0 1px rgba(139, 43, 255, 0.35), 0 8px 32px rgba(109, 40, 255, 0.18);
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --ok: #34D399;  --ok-bg: rgba(52, 211, 153, 0.12);
+  --bad: #F87171; --bad-bg: rgba(248, 113, 113, 0.12);
+  --wait: #FBBF24; --wait-bg: rgba(251, 191, 36, 0.12);
+  --grad: linear-gradient(135deg, #6D28FF 0%, #8B2BFF 55%, #C026D3 100%);
+}
+[data-theme='light'] {
+  --bg: #F6F5FA;
+  --bg-2: #FFFFFF;
+  --card: #FFFFFF;
+  --card-hover: #F0EEF7;
+  --border: rgba(17, 17, 22, 0.10);
+  --text: #111116;
+  --text-2: #3B3A45;
+  --text-3: #6B6977;
+  --link: #5B1FD1;
+  --glow: 0 0 0 1px rgba(109, 40, 255, 0.3), 0 8px 24px rgba(109, 40, 255, 0.10);
+  --shadow: 0 4px 18px rgba(17, 17, 22, 0.08);
+  --ok: #047857;  --ok-bg: rgba(4, 120, 87, 0.10);
+  --bad: #B91C1C; --bad-bg: rgba(185, 28, 28, 0.10);
+  --wait: #92400E; --wait-bg: rgba(146, 64, 14, 0.10);
+}
+:root {
+  --radius: 14px; --radius-sm: 10px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sidebar-w: 260px; --bottom-nav-h: 64px;
+}
