@@ -38,6 +38,9 @@ a:hover { text-decoration: underline; }
 
 /* Logo */
 .logo { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .04em; color: var(--text); }
+.logo-icon { border-radius: 10px; object-fit: cover; background: #0B0B10; box-shadow: 0 0 0 1px rgba(168,85,247,.45); }
+.logo-full { display: flex; justify-content: center; }
+.logo-full img { width: min(300px, 80%); height: auto; filter: drop-shadow(0 0 18px rgba(139,92,246,.35)); }
 .logo-pro { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* Footer */
@@ -48,6 +51,7 @@ a:hover { text-decoration: underline; }
   background: radial-gradient(900px 480px at 50% -10%, rgba(109, 40, 255, .22), transparent 70%), var(--bg); }
 .auth-card { width: min(440px, 100%); }
 .auth-card .logo { margin-bottom: 1.25rem; font-size: 1.4rem; }
+.auth-card .logo-full { margin-bottom: .5rem; }
 .auth-foot { text-align: center; margin-top: 1rem; }
 .auth-powered { text-align: center; font-size: .82rem; color: var(--text-3); margin: 1rem 0 0; }
 

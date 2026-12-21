@@ -8,7 +8,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
     <div className="auth-wrap">
       <div className="auth-card">
         <div className="card">
-          <Logo />
+          <Logo variant="full" />
           <h1>{title}</h1>
           {children}
         </div>
