@@ -8,6 +8,13 @@ export interface NavItem { slug: string; label: string; icon: IconName }
 export const ROLE_BASE: Record<Role, string> = { student: '/alumno', coach: '/coach', admin: '/admin' }
 export const ROLE_LABEL: Record<Role, string> = { student: 'Alumno', coach: 'Coach', admin: 'Administrador' }
 
+// Accesos principales de la barra inferior en celular; el resto está en "Más".
+export const PRIMARY: Record<Role, { slug: string; short: string }[]> = {
+  student: [{ slug: '', short: 'Inicio' }, { slug: 'mis-rutinas', short: 'Rutinas' }, { slug: 'mis-coaches', short: 'Coaches' }, { slug: 'progreso', short: 'Progreso' }],
+  coach: [{ slug: '', short: 'Inicio' }, { slug: 'mis-alumnos', short: 'Alumnos' }, { slug: 'crear-rutinas', short: 'Rutinas' }, { slug: 'videos', short: 'Videos' }],
+  admin: [{ slug: '', short: 'Inicio' }, { slug: 'usuarios', short: 'Usuarios' }, { slug: 'coaches', short: 'Coaches' }, { slug: 'transacciones', short: 'Pagos' }],
+}
+
 // Pantallas según la especificación; "phase" indica en qué fase se implementa cada módulo.
 export const NAV: Record<Role, NavItem[]> = {
   student: [
@@ -30,6 +37,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { slug: '', label: 'Dashboard', icon: 'home' },
     { slug: 'perfil-profesional', label: 'Perfil profesional', icon: 'users' },
     { slug: 'certificaciones', label: 'Certificaciones', icon: 'shield' },
+    { slug: 'invitar', label: 'Invitar alumnos (QR)', icon: 'card' },
     { slug: 'mis-alumnos', label: 'Mis alumnos', icon: 'users' },
     { slug: 'crear-rutinas', label: 'Crear rutinas', icon: 'dumbbell' },
     { slug: 'biblioteca', label: 'Biblioteca', icon: 'book' },

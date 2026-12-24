@@ -12,6 +12,8 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@hookform/resolvers": "^7.0.22",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthLayout } from '../../components/layout/AuthLayout'
+import { GoogleAuth } from '../../components/auth/GoogleAuth'
 import { Button } from '../../components/ui/Button'
 import { TextField } from '../../components/ui/TextField'
 import { ROLE_BASE, type Role } from '../../config/navigation'
@@ -44,6 +45,7 @@ export default function LoginPage() {
         {needOtp && <TextField label="Código de verificación (6 dígitos)" inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} />}
         <Button type="submit" block loading={formState.isSubmitting}>Entrar</Button>
       </form>
+      <GoogleAuth />
       <p className="auth-foot"><Link to="/recuperar">¿Olvidaste tu contraseña?</Link></p>
       <p className="auth-foot">¿No tienes cuenta? <Link to="/registro">Regístrate</Link></p>
     </AuthLayout>

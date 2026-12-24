@@ -1,43 +1,51 @@
-/* FITNESS PRO · tokens de diseño (paleta corporativa QUETZDRAK) */
+/* FITNESS PRO · sistema de diseño "Carbón y Cromo" (paleta del logotipo: negro, plata y violeta) */
 :root, [data-theme='dark'] {
-  --bg: #0B0B10;
-  --bg-2: #111116;
-  --card: #191820;
-  --card-hover: #201f29;
-  --border: rgba(255, 255, 255, 0.08);
-  --text: #FFFFFF;
-  --text-2: #D1D5DB;
-  --text-3: #85838F;
-  --primary: #6D28FF;
-  --primary-2: #8B2BFF;
-  --accent: #C026D3;
+  --bg: #08080B;
+  --bg-2: #0D0D12;
+  --card: #121218;
+  --card-hover: #1A1A23;
+  --border: #25252F;
+  --text: #F4F4F7;
+  --text-2: #C0C3CD;
+  --text-3: #8B8E9B;
+  --silver: #D9DCE4;
+  --primary: #7A22D6;
+  --primary-2: #A855F7;
+  --accent: #A855F7;
   --on-primary: #FFFFFF;
-  --link: #B794FF;
-  --glow: 0 0 0 1px rgba(139, 43, 255, 0.35), 0 8px 32px rgba(109, 40, 255, 0.18);
-  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-  --ok: #34D399;  --ok-bg: rgba(52, 211, 153, 0.12);
-  --bad: #F87171; --bad-bg: rgba(248, 113, 113, 0.12);
-  --wait: #FBBF24; --wait-bg: rgba(251, 191, 36, 0.12);
-  --grad: linear-gradient(135deg, #6D28FF 0%, #8B2BFF 55%, #C026D3 100%);
+  --link: #C084FC;
+  --glow: 0 0 0 1px rgba(168, 85, 247, 0.55);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ok: #4ADE80;  --ok-bg: rgba(74, 222, 128, 0.10);
+  --bad: #F87171; --bad-bg: rgba(248, 113, 113, 0.10);
+  --wait: #FBBF24; --wait-bg: rgba(251, 191, 36, 0.10);
+  --grad: linear-gradient(180deg, #A24BFF 0%, #7420D0 100%);
+  --active-bg: rgba(168, 85, 247, 0.10);
 }
 [data-theme='light'] {
-  --bg: #F6F5FA;
+  --bg: #F3F3F6;
   --bg-2: #FFFFFF;
   --card: #FFFFFF;
-  --card-hover: #F0EEF7;
-  --border: rgba(17, 17, 22, 0.10);
-  --text: #111116;
-  --text-2: #3B3A45;
-  --text-3: #6B6977;
+  --card-hover: #EDEDF2;
+  --border: #D9D9E1;
+  --text: #0D0D12;
+  --text-2: #33333D;
+  --text-3: #64646F;
+  --silver: #2A2A33;
+  --primary: #6B1FC0;
+  --primary-2: #7A22D6;
   --link: #5B1FD1;
-  --glow: 0 0 0 1px rgba(109, 40, 255, 0.3), 0 8px 24px rgba(109, 40, 255, 0.10);
-  --shadow: 0 4px 18px rgba(17, 17, 22, 0.08);
+  --glow: 0 0 0 1px rgba(107, 31, 192, 0.5);
+  --shadow: 0 1px 2px rgba(13, 13, 18, 0.06);
   --ok: #047857;  --ok-bg: rgba(4, 120, 87, 0.10);
   --bad: #B91C1C; --bad-bg: rgba(185, 28, 28, 0.10);
   --wait: #92400E; --wait-bg: rgba(146, 64, 14, 0.10);
+  --grad: linear-gradient(180deg, #8A35E6 0%, #6B1FC0 100%);
+  --active-bg: rgba(107, 31, 192, 0.08);
 }
 :root {
-  --radius: 14px; --radius-sm: 10px;
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --sidebar-w: 260px; --bottom-nav-h: 64px;
+  --radius: 6px; --radius-sm: 4px;
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', Impact, 'Arial Narrow', sans-serif;
+  --sidebar-w: 256px; --bottom-nav-h: 64px;
 }

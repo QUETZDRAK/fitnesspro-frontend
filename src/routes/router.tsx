@@ -12,6 +12,7 @@ import AboutPage from '../pages/shared/AboutPage'
 import NotFound from '../pages/shared/NotFound'
 import * as X from '../pages/shared/SharedPages'
 import { ProtectedRoute } from './ProtectedRoute'
+import { CoachInvite } from '../pages/shared/CoachInvite'
 
 const MAP: Record<Role, Record<string, ReactElement>> = {
   student: {
@@ -20,7 +21,7 @@ const MAP: Record<Role, Record<string, ReactElement>> = {
     desafios: <X.ChallengesPage />, soporte: <X.SupportPage />, configuracion: <X.SettingsPage />,
   },
   coach: {
-    '': <C.CoachHome />, 'perfil-profesional': <C.OwnProfilePage />, certificaciones: <C.CertificationsPage />, 'mis-alumnos': <C.StudentsPage />, 'crear-rutinas': <C.RoutinesPage />, biblioteca: <C.CoachLibraryPage />,
+    '': <C.CoachHome />, 'perfil-profesional': <C.OwnProfilePage />, certificaciones: <C.CertificationsPage />, 'mis-alumnos': <C.StudentsPage />, invitar: <C.InvitePage />, 'crear-rutinas': <C.RoutinesPage />, biblioteca: <C.CoachLibraryPage />,
     videos: <C.VideosPage />, calendario: <C.CoachCalendarPage />, planes: <C.PlansPage />, finanzas: <C.FinancePage />, estadisticas: <C.CoachStatsPage />, asistente: <C.AssistantPage />, resenas: <C.ReviewsPage />,
     crm: <C.CrmPage />, mensajes: <X.ChatPage />, notificaciones: <X.NotificationsPage />, soporte: <X.SupportPage />, configuracion: <X.SettingsPage />, desafios: <X.ChallengesPage />,
   },
@@ -47,6 +48,7 @@ export const routes: RouteObject[] = [
   { path: '/', element: <Navigate to="/login" replace /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/registro', element: <RegisterPage /> },
+  { path: '/c/:slug', element: <CoachInvite /> },
   { path: '/recuperar', element: <ForgotPage /> },
   { path: '/restablecer', element: <ResetPage /> },
   { path: '/mfa', element: <MfaSetupPage /> },

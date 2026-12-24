@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import QRCode from 'qrcode'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState } from '../../components/ui/Card'
 import { Confirm, DataTable, Flash, Loading, Modal, Page, Pager, SchemaForm, Stat } from '../../components/ui/Kit'
@@ -7,6 +8,8 @@ import { ApiError, api, download, fdate, money } from '../../lib/api'
 import { useAction, useFetch } from '../../lib/hooks'
 import { useAuth } from '../../stores/auth'
 import { LibraryPage } from '../shared/SharedPages'
+import { HowToButton } from '../../components/ui/HowTo'
+import { LEVELS, levelLabel, levelOrder } from '../../config/levels'
 
 const opts = (pairs: string[][]) => pairs.map(([value, label]) => ({ value, label }))
 const toFormData = (v: Record<string, any>) => { const f = new FormData(); Object.entries(v).forEach(([k, x]) => { if (x !== undefined && x !== '' && x !== null) f.append(k, x === true ? '1' : x === false ? '0' : x) }); return f }
@@ -67,10 +70,11 @@ export function CertificationsPage() {
 }
 
 export function StudentsPage() {
-  const { data, loading, error } = useFetch<any>('/coach/students'); const [sel, setSel] = useState<number | null>(null); const prog = useFetch<any>(sel ? `/coach/students/${sel}/progress` : null, [sel])
+  const { data, loading, error } = useFetch<any>('/coach/students'); const [sel, setSel] = useState<number | null>(null); const [assign, setAssign] = useState<any>(null); const prog = useFetch<any>(sel ? `/coach/students/${sel}/progress` : null, [sel])
   return (
     <Page title="Mis alumnos"><Loading loading={loading} error={error}><DataTable rows={data?.data ?? []} empty="Aún no tienes alumnos." cols={[{ key: 'first_name', label: 'Alumno', render: (r: any) => `${r.first_name} ${r.last_name}` }, { key: 'status', label: 'Relación' }, { key: 'membership_ends_at', label: 'Membresía vence', render: (r: any) => fdate(r.membership_ends_at) }, { key: 'last_workout', label: 'Último entrenamiento' },
-      { key: 'a', label: '', render: (r: any) => r.can_view_progress ? <Button variant="ghost" onClick={() => setSel(r.id)}>Ver progreso</Button> : <span className="muted">El alumno no comparte su progreso</span> }]} /></Loading>
+      { key: 'a', label: '', render: (r: any) => <div className="row">{r.status === 'active' && r.can_view_routines !== false && <Button onClick={() => setAssign(r)}>Asignar rutina</Button>}{r.can_view_progress ? <Button variant="ghost" onClick={() => setSel(r.id)}>Ver progreso</Button> : <span className="muted">El alumno no comparte su progreso</span>}</div> }]} /></Loading>
+      {assign && <AssignModal student={assign} onClose={() => setAssign(null)} />}
       {sel && <Modal title="Progreso del alumno" onClose={() => setSel(null)}><Loading loading={prog.loading} error={prog.error}>{prog.data?.data && <><div className="stats"><Stat label="Entrenamientos" value={prog.data.data.total_workouts} /><Stat label="Constancia (sem.)" value={prog.data.data.weekly_streak} /><Stat label="Rango" value={prog.data.data.rank} /><Stat label="Pendientes" value={prog.data.data.pending_routines} /></div><p>Objetivos: {prog.data.data.goals || '—'}</p>
         <DataTable rows={prog.data.data.weekly} cols={[{ key: 'day', label: 'Día' }, { key: 'workouts', label: 'Entrenamientos' }]} /></>}</Loading></Modal>}
     </Page>
@@ -78,16 +82,18 @@ export function StudentsPage() {
 }
 
 export function RoutinesPage() {
-  const plans = useFetch<any>('/coach/workout-plans'); const students = useFetch<any>('/coach/students'); const { busy, msg, run } = useAction(); const [open, setOpen] = useState<number | null>(null); const [newPlan, setNewPlan] = useState(false)
+  const plans = useFetch<any>('/coach/workout-plans'); const students = useFetch<any>('/coach/students'); const { busy, msg, run } = useAction(); const [open, setOpen] = useState<number | null>(null); const [newPlan, setNewPlan] = useState(false); const [assignPlan, setAssignPlan] = useState<any>(null)
   return (
     <Page title="Crear rutinas" actions={<Button onClick={() => setNewPlan(true)}>Nuevo plan</Button>}><Flash msg={msg} />
-      <Loading loading={plans.loading} error={plans.error}><DataTable rows={plans.data?.data ?? []} empty="Crea tu primer plan (puede ser una plantilla sin alumno)." cols={[{ key: 'name', label: 'Plan' }, { key: 'student_name', label: 'Alumno', render: (r: any) => r.student_name ?? 'Plantilla' }, { key: 'status', label: 'Estado' },
+      <Loading loading={plans.loading} error={plans.error}><DataTable rows={[...(plans.data?.data ?? [])].sort((a: any, b: any) => levelOrder(a.level) - levelOrder(b.level) || b.id - a.id)} empty="Crea tu primer plan (puede ser una plantilla sin alumno)." cols={[{ key: 'name', label: 'Plan' }, { key: 'level', label: 'Nivel', render: (r: any) => levelLabel(r.level) }, { key: 'student_name', label: 'Alumno', render: (r: any) => r.student_name ?? 'Plantilla' }, { key: 'status', label: 'Estado' },
         { key: 'a', label: '', render: (r: any) => <div className="row"><Button variant="ghost" onClick={() => setOpen(r.id)}>Abrir</Button>
-          <Button variant="ghost" onClick={async () => { const sid = window.prompt('ID del alumno para asignar una copia (vacío = plantilla):'); await run(async () => { await api(`/coach/workout-plans/${r.id}/duplicate`, { method: 'POST', body: sid ? { student_id: Number(sid) } : {} }); plans.reload() }, 'Plan duplicado.') }}>Duplicar / asignar</Button>
+          <Button variant="ghost" onClick={() => setAssignPlan(r)}>Asignar a alumno</Button>
+          <Button variant="ghost" onClick={() => void run(async () => { await api(`/coach/workout-plans/${r.id}/duplicate`, { method: 'POST', body: {} }); plans.reload() }, 'Plantilla duplicada.')}>Duplicar</Button>
           <Confirm label="Eliminar" text="El historial del alumno se conserva. ¿Archivar plan?" onYes={() => void run(async () => { await api(`/coach/workout-plans/${r.id}`, { method: 'DELETE' }); plans.reload() })} /></div> }]} /></Loading>
-      {newPlan && <Modal title="Nuevo plan" onClose={() => setNewPlan(false)}><SchemaForm busy={busy} submitLabel="Crear" fields={[{ name: 'name', label: 'Nombre', required: true }, { name: 'objective', label: 'Objetivo', type: 'textarea' }, { name: 'student_id', label: 'Alumno (vacío = plantilla)', type: 'select', options: (students.data?.data ?? []).filter((s: any) => s.status === 'active').map((s: any) => ({ value: String(s.id), label: `${s.first_name} ${s.last_name}` })) }, { name: 'starts_on', label: 'Inicio', type: 'date' }, { name: 'ends_on', label: 'Fin', type: 'date' }]}
-        onSubmit={async (v) => { if (await run(() => api('/coach/workout-plans', { method: 'POST', body: { ...v, student_id: v.student_id ? Number(v.student_id) : undefined } }), 'Plan creado.') !== null) { setNewPlan(false); plans.reload() } }} /></Modal>}
+      {newPlan && <Modal title="Nuevo plan" onClose={() => setNewPlan(false)}><SchemaForm busy={busy} submitLabel="Crear" fields={[{ name: 'name', label: 'Nombre', required: true }, { name: 'level', label: 'Nivel', type: 'select', options: LEVELS.map((l) => ({ value: l.value, label: l.label })) }, { name: 'objective', label: 'Objetivo', type: 'textarea' }, { name: 'student_id', label: 'Alumno (vacío = plantilla)', type: 'select', options: (students.data?.data ?? []).filter((s: any) => s.status === 'active').map((s: any) => ({ value: String(s.id), label: `${s.first_name} ${s.last_name}` })) }, { name: 'starts_on', label: 'Inicio', type: 'date' }, { name: 'ends_on', label: 'Fin', type: 'date' }]}
+        onSubmit={async (v) => { if (await run(() => api('/coach/workout-plans', { method: 'POST', body: { ...v, level: v.level || undefined, student_id: v.student_id ? Number(v.student_id) : undefined } }), 'Plan creado.') !== null) { setNewPlan(false); plans.reload() } }} /></Modal>}
       {open && <PlanDetail id={open} onClose={() => setOpen(null)} />}
+      {assignPlan && <AssignModal plan={assignPlan} onClose={() => { setAssignPlan(null); plans.reload() }} />}
     </Page>
   )
 }
@@ -96,7 +102,7 @@ function PlanDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const { data, loading, error, reload } = useFetch<any>(`/coach/workout-plans/${id}`); const [edit, setEdit] = useState<any>(null); const { run } = useAction()
   return (
     <Modal title={data?.data?.name ?? 'Plan'} onClose={onClose}><Loading loading={loading} error={error}>{data?.data && <>
-      {data.data.routines.map((r: any) => <Card key={r.id} title={`${r.name} · v${r.current_version}${r.day_of_week ? ` · día ${r.day_of_week}` : ''}`}><ul>{r.exercises.map((e: any) => <li key={e.id}>{e.name}: {e.sets}×{e.reps} · descanso {e.rest_seconds ?? '—'} s</li>)}</ul>
+      {data.data.routines.map((r: any) => <Card key={r.id} title={`${r.name} · v${r.current_version}${r.day_of_week ? ` · día ${r.day_of_week}` : ''}`}><ul>{r.exercises.map((e: any) => <li key={e.id}>{e.name}: {e.sets}×{e.reps} · descanso {e.rest_seconds ?? '—'} s <HowToButton exerciseId={e.exercise_id} name={e.name} videoId={e.video_id} /></li>)}</ul>
         <div className="row"><Button variant="ghost" onClick={() => setEdit(r)}>Editar (crea nueva versión)</Button><Confirm label="Eliminar" text="¿Eliminar rutina?" onYes={() => void run(async () => { await api(`/coach/routines/${r.id}`, { method: 'DELETE' }); reload() })} /></div></Card>)}
       <Button onClick={() => setEdit({ new: true })}>Agregar rutina</Button></>}</Loading>
       {edit && <RoutineEditor planId={id} routine={edit} onClose={() => { setEdit(null); reload() }} />}</Modal>
@@ -140,14 +146,42 @@ export function CoachLibraryPage() {
   )
 }
 
+const CATEGORIES = [['pecho', 'Pecho'], ['espalda', 'Espalda'], ['hombros', 'Hombros'], ['biceps', 'Bíceps'], ['triceps', 'Tríceps'], ['piernas', 'Piernas'], ['gluteos', 'Glúteos'], ['abdomen', 'Abdomen'], ['cardio', 'Cardio'], ['movilidad', 'Movilidad'], ['funcional', 'Entrenamiento funcional']]
+
 export function VideosPage() {
-  const { data, loading, error, reload } = useFetch<any>('/coach/videos'); const ex = useFetch<any>('/exercises?per_page=50'); const { busy, msg, run } = useAction(); const [errs, setErrs] = useState<Record<string, string[]>>({})
+  const { data, loading, error, reload } = useFetch<any>('/coach/videos'); const { busy, msg, run } = useAction()
+  const [category, setCategory] = useState('pecho'); const [exId, setExId] = useState('new'); const [name, setName] = useState(''); const [technique, setTechnique] = useState('')
+  const [visibility, setVisibility] = useState('private'); const [file, setFile] = useState<File | null>(null); const [errs, setErrs] = useState('')
+  const list = useFetch<any>(`/exercises?category=${category}&per_page=100`)
+  const exercises = list.data?.data ?? []
+  const reset = () => { setName(''); setTechnique(''); setFile(null); setExId('new') }
+  const submit = async () => {
+    setErrs('')
+    if (!file) return setErrs('Elige el archivo de video.')
+    if (exId === 'new' && name.trim().length < 2) return setErrs('Escribe el nombre del ejercicio.')
+    const ok = await run(async () => {
+      let id = exId === 'new' ? 0 : Number(exId); let title = exercises.find((x: any) => String(x.id) === exId)?.name ?? name.trim()
+      if (exId === 'new') { const r = await api<any>('/coach/exercises', { method: 'POST', body: { category, name: name.trim(), technique: technique.trim() || undefined } }); id = r.data.id }
+      await api('/coach/videos', { method: 'POST', body: toFormData({ title: `${title} · técnica`, exercise_id: String(id), visibility, file }) })
+    }, 'Técnica subida. Tus alumnos la verán en sus rutinas.')
+    if (ok !== null) { reset(); reload(); list.reload() }
+  }
   return (
-    <Page title="Videos"><Flash msg={msg} />
-      <Card title="Subir video (MP4, WebM o MOV, máx. 200 MB)"><SchemaForm busy={busy} submitLabel="Subir" fieldErrors={errs} fields={[{ name: 'title', label: 'Título', required: true }, { name: 'exercise_id', label: 'Ejercicio asociado', type: 'select', options: (ex.data?.data ?? []).map((e: any) => ({ value: String(e.id), label: e.name })) },
-        { name: 'visibility', label: 'Visibilidad', type: 'select', required: true, options: opts([['private', 'Privado (solo mis alumnos autorizados)'], ['public', 'Público']]) }, { name: 'file', label: 'Archivo', type: 'file', required: true, accept: 'video/mp4,video/webm,video/quicktime' }]}
-        onSubmit={async (v) => { try { await api('/coach/videos', { method: 'POST', body: toFormData(v) }); setErrs({}); await run(async () => 0, 'Video subido.'); reload() } catch (e) { if (e instanceof ApiError) setErrs(e.fieldErrors); await run(() => Promise.reject(e)) } }} /></Card>
-      <Loading loading={loading} error={error}><DataTable rows={data?.data ?? []} empty="Aún no subes videos." cols={[{ key: 'title', label: 'Título' }, { key: 'visibility', label: 'Visibilidad' }, { key: 'size_bytes', label: 'Tamaño', render: (r: any) => `${(r.size_bytes / 1048576).toFixed(1)} MB` }, { key: 'a', label: '', render: (r: any) => <Confirm label="Eliminar" text="¿Eliminar video?" onYes={() => void run(async () => { await api(`/coach/videos/${r.id}`, { method: 'DELETE' }); reload() })} /> }]} /></Loading>
+    <Page title="Videos y técnicas"><Flash msg={msg} />
+      <Card title="Subir la técnica de un ejercicio">
+        <p className="muted">Elige el grupo muscular y el ejercicio (o crea uno nuevo), graba o sube tu video y escribe la técnica. Tus alumnos lo verán dentro de su rutina, debajo del ejercicio.</p>
+        {errs && <div className="alert alert-error" role="alert">{errs}</div>}
+        <div className="field"><label htmlFor="cat">1. Grupo muscular</label><select id="cat" value={category} onChange={(e) => { setCategory(e.target.value); setExId('new') }}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        <div className="field"><label htmlFor="exs">2. Ejercicio</label><select id="exs" value={exId} onChange={(e) => setExId(e.target.value)}><option value="new">➕ Crear ejercicio nuevo…</option>{exercises.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+        {exId === 'new' && <><div className="field"><label htmlFor="exn">Nombre del ejercicio</label><input id="exn" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} placeholder="Ej. Press de banca plano" /></div>
+          <div className="field"><label htmlFor="ext">3. Técnica (cómo se hace)</label><textarea id="ext" rows={4} value={technique} maxLength={5000} onChange={(e) => setTechnique(e.target.value)} placeholder="Posición inicial, recorrido, respiración, errores a evitar…" /></div></>}
+        <div className="field"><label htmlFor="vis">Quién puede verlo</label><select id="vis" value={visibility} onChange={(e) => setVisibility(e.target.value)}><option value="private">Solo mis alumnos con plan que incluya videos</option><option value="public">Público</option></select></div>
+        <div className="field"><label htmlFor="vf">4. Video (MP4, WebM o MOV, máx. 200 MB)</label><input id="vf" type="file" accept="video/mp4,video/webm,video/quicktime" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+        <Button loading={busy} onClick={() => void submit()}>Subir técnica</Button>
+      </Card>
+      <h2>Mis videos</h2>
+      <Loading loading={loading} error={error}><DataTable rows={data?.data ?? []} empty="Aún no subes videos." cols={[{ key: 'title', label: 'Título' }, { key: 'visibility', label: 'Visibilidad', render: (r: any) => r.visibility === 'public' ? 'Público' : 'Privado' }, { key: 'size_bytes', label: 'Tamaño', render: (r: any) => `${(r.size_bytes / 1048576).toFixed(1)} MB` },
+        { key: 'a', label: '', render: (r: any) => <Confirm label="Eliminar" text="¿Eliminar este video?" onYes={() => void run(async () => { await api(`/coach/videos/${r.id}`, { method: 'DELETE' }); reload() }, 'Video eliminado.')} /> }]} /></Loading>
     </Page>
   )
 }
@@ -245,3 +279,46 @@ export function CrmPage() {
   )
 }
 export { Pager }
+
+
+// Asignar rutina: o bien se elige la plantilla (desde un alumno) o bien el alumno (desde una plantilla).
+function AssignModal({ student, plan, onClose }: { student?: any; plan?: any; onClose: () => void }) {
+  const plans = useFetch<any>(student ? '/coach/workout-plans' : null); const students = useFetch<any>(plan ? '/coach/students' : null)
+  const { busy, msg, run } = useAction(); const [pick, setPick] = useState('')
+  const templates = [...(plans.data?.data ?? [])].filter((p: any) => !p.student_id && p.status !== 'archived').sort((a: any, b: any) => levelOrder(a.level) - levelOrder(b.level) || a.name.localeCompare(b.name))
+  const active = (students.data?.data ?? []).filter((s: any) => s.status === 'active')
+  const options = student ? templates.map((p: any) => ({ value: String(p.id), label: `${levelLabel(p.level)} · ${p.name}` })) : active.map((s: any) => ({ value: String(s.id), label: `${s.first_name} ${s.last_name}` }))
+  return (
+    <Modal title={student ? `Asignar rutina a ${student.first_name}` : `Asignar «${plan.name}» a un alumno`} onClose={onClose}><Flash msg={msg} />
+      <Loading loading={plans.loading || students.loading} error={plans.error || students.error}>
+        {options.length ? <>
+          <div className="field"><label>{student ? 'Plantilla (de principiante hacia adelante)' : 'Alumno'}<select value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Selecciona…</option>{options.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label></div>
+          <p className="muted">Se crea una copia para el alumno y recibe una notificación. El alumno solo aparece aquí después de contratar y pagar un plan contigo.</p>
+          <Button loading={busy} disabled={!pick} onClick={async () => { const ok = await run(() => api(`/coach/workout-plans/${student ? pick : plan.id}/duplicate`, { method: 'POST', body: { student_id: Number(student ? student.id : pick) } }), 'Rutina asignada.'); if (ok !== null) setTimeout(onClose, 800) }}>Asignar</Button>
+        </> : <EmptyState>{student ? 'Aún no tienes plantillas. Créalas en «Crear rutinas» (nivel principiante, intermedio o avanzado).' : 'Aún no tienes alumnos activos. Se vinculan cuando contratan y pagan uno de tus planes.'}</EmptyState>}
+      </Loading>
+    </Modal>
+  )
+}
+
+// Código QR del coach: el alumno lo escanea, ve tus planes y precios, paga y queda vinculado contigo.
+export function InvitePage() {
+  const { data, loading, error } = useFetch<any>('/coach/profile'); const p = data?.data?.profile
+  const url = p?.slug ? `${window.location.origin}/c/${p.slug}` : ''
+  const [png, setPng] = useState(''); const [copied, setCopied] = useState(false)
+  useEffect(() => { if (url) void QRCode.toDataURL(url, { width: 720, margin: 2, errorCorrectionLevel: 'M' }).then(setPng) }, [url])
+  return (
+    <Page title="Invitar alumnos"><Loading loading={loading} error={error}>{p && <>
+      {!p.is_public && <div className="alert alert-error">Tu perfil aún no es público, por lo que el QR no mostrará tus planes hasta que FITNESS PRO apruebe tu solicitud ({p.application_status}).</div>}
+      <div className="grid">
+        <Card title="Tu código QR">{png ? <img src={png} alt={`Código QR para unirse con ${p.slug}`} width={260} height={260} style={{ background: '#fff', borderRadius: 4, maxWidth: '100%', height: 'auto' }} /> : <p className="muted">Generando…</p>}
+          <div className="row" style={{ marginTop: '.75rem' }}>{png && <a className="btn btn-primary" href={png} download={`fitnesspro-qr-${p.slug}.png`}>Descargar QR</a>}
+            <Button variant="ghost" onClick={() => { void navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }}>{copied ? '¡Copiado!' : 'Copiar enlace'}</Button>
+            <a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(`Entrena conmigo en FITNESS PRO: ${url}`)}`} target="_blank" rel="noreferrer">Enviar por WhatsApp</a></div>
+          <p className="muted" style={{ wordBreak: 'break-all' }}>{url}</p></Card>
+        <Card title="Cómo funciona">
+          <ol><li>Tu alumno escanea el QR o abre tu enlace.</li><li>Se registra (o entra) y ve tus planes con el precio que tú definiste.</li><li>Paga primero. Al confirmarse el pago queda vinculado contigo.</li><li>Tú lo ves en «Mis alumnos» y le asignas rutinas, de principiante hacia adelante.</li></ol>
+          <p className="muted">Tus precios los defines en «Planes». FITNESS PRO descuenta su comisión automáticamente de cada pago; tú no tienes que transferir nada.</p></Card>
+      </div></>}</Loading></Page>
+  )
+}

@@ -1,15 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState } from '../../components/ui/Card'
 import { Confirm, DataTable, Flash, Loading, Modal, Page, Pager, SchemaForm, Stat } from '../../components/ui/Kit'
 import { StatusBadge } from '../../components/ui/StatusBadge'
+import { ExerciseCard } from '../../components/ui/HowTo'
+import { levelLabel } from '../../config/levels'
 import { api, fdate, money } from '../../lib/api'
 import { useAction, useFetch } from '../../lib/hooks'
 import { useAuth } from '../../stores/auth'
 
 export function StudentHome() {
-  const u = useAuth((s) => s.user)!
+  const u = useAuth((s) => s.user)!; const nav = useNavigate()
+  // Si el alumno llegó escaneando el QR de un coach, lo llevamos a su perfil para que contrate un plan.
+  useEffect(() => { const ref = localStorage.getItem('fp-ref-coach'); if (ref) { localStorage.removeItem('fp-ref-coach'); nav(`/alumno/coach/${ref}`, { replace: true }) } }, [nav])
   const stats = useFetch<any>('/student/stats'); const mem = useFetch<any>('/memberships'); const appts = useFetch<any>(`/appointments?from=${new Date().toISOString()}`); const notes = useFetch<any>('/notifications')
   const s = stats.data?.data; const active = mem.data?.data?.filter((m: any) => m.status === 'active') ?? []
   const next = appts.data?.data?.find((a: any) => a.status === 'scheduled')
@@ -107,10 +111,10 @@ export function MyRoutinesPage() {
   return (
     <Page title="Mis rutinas">
       <Loading loading={loading} error={error}>{data?.data?.length ? data.data.map((p: any) => (
-        <Card key={p.id} title={`${p.name} · ${p.coach_name}`}>{p.objective && <p className="muted">Objetivo: {p.objective}</p>}
+        <Card key={p.id} title={`${p.name} · ${p.coach_name} · ${levelLabel(p.level)}`}>{p.objective && <p className="muted">Objetivo: {p.objective}</p>}
           {!p.access && <div className="alert alert-error">Tu membresía con este coach no está vigente. <Link to="/alumno/membresias">Renovar</Link> (tu historial se conserva).</div>}
           {p.routines.map((r: any) => <Card key={r.id} title={`${r.name} (v${r.current_version})`}>
-            <DataTable rows={r.exercises} cols={[{ key: 'name', label: 'Ejercicio' }, { key: 'sets', label: 'Series' }, { key: 'reps', label: 'Reps' }, { key: 'rest_seconds', label: 'Descanso (s)' }, { key: 'target_load', label: 'Carga' }, { key: 'instructions', label: 'Notas' }]} />
+            <div className="ex-list">{r.exercises.map((e: any, i: number) => <ExerciseCard key={e.id} e={e} index={i} />)}</div>
             <div className="row"><Button onClick={() => setLog(r)}>Registrar entrenamiento</Button><Button variant="ghost" onClick={() => setVer(r.id)}>Ver cambios de mi coach</Button></div></Card>)}</Card>)) : <EmptyState>Tu coach aún no te asigna rutinas.</EmptyState>}</Loading>
       <h2 style={{ marginTop: '1.25rem' }}>Historial</h2>
       <DataTable rows={logs.data?.data ?? []} cols={[{ key: 'performed_on', label: 'Fecha' }, { key: 'routine', label: 'Rutina' }, { key: 'routine_version', label: 'Versión' }, { key: 'perceived_effort', label: 'Esfuerzo (1-10)' }, { key: 'comment', label: 'Comentario' }]} />

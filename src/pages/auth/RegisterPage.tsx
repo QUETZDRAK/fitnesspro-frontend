@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { AuthLayout } from '../../components/layout/AuthLayout'
+import { GoogleAuth } from '../../components/auth/GoogleAuth'
 import { Button } from '../../components/ui/Button'
+import { RoleCards } from '../../components/ui/RoleCards'
 import { TextField } from '../../components/ui/TextField'
 import { ApiError, api } from '../../lib/api'
 import { registerSchema, type RegisterForm } from '../../lib/schemas'
@@ -11,8 +13,8 @@ import { registerSchema, type RegisterForm } from '../../lib/schemas'
 export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  const { register, handleSubmit, formState, watch } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema), defaultValues: { role: 'student' } })
-  const birth = watch('birth_date')
+  const { register, handleSubmit, formState, watch, setValue } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema), defaultValues: { role: 'student' } })
+  const role = watch('role'); const birth = watch('birth_date')
   const minor = !!birth && (Date.now() - new Date(birth).getTime()) / 31557600000 < 18
 
   const onSubmit = handleSubmit(async ({ name, email, password, role, birth_date, guardian_name, guardian_consent }) => {
@@ -31,8 +33,7 @@ export default function RegisterPage() {
       <form onSubmit={onSubmit} noValidate>
         <TextField label="Nombre completo" autoComplete="name" error={e.name?.message} {...register('name')} />
         <TextField label="Correo electrónico" type="email" autoComplete="email" error={e.email?.message} {...register('email')} />
-        <div className="field"><label htmlFor="role">Tipo de cuenta</label>
-          <select id="role" {...register('role')}><option value="student">Alumno</option><option value="coach">Coach (requiere revisión profesional)</option></select></div>
+        <RoleCards value={role} onChange={(v) => setValue('role', v, { shouldDirty: true })} />
         <TextField label="Fecha de nacimiento (opcional)" type="date" {...register('birth_date')} />
         {minor && <>
           <div className="alert alert-error">Eres menor de edad: se requiere el consentimiento de tu madre, padre o tutor. Los coaches deben ser mayores de edad.</div>
@@ -45,6 +46,7 @@ export default function RegisterPage() {
           {e.accept && <p className="field-error" role="alert">{e.accept.message}</p>}</div>
         <Button type="submit" block loading={formState.isSubmitting}>Crear cuenta</Button>
       </form>
+      <GoogleAuth />
       <p className="auth-foot">¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>
     </AuthLayout>
   )
