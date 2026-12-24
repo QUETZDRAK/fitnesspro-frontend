@@ -20,7 +20,13 @@ export const registerSchema = z
     birth_date: z.string().optional(),
     guardian_name: z.string().optional(),
     guardian_consent: z.boolean().optional(),
+    commission_accept: z.boolean().optional(),
     accept: z.literal(true, { error: 'Debes aceptar los términos y el aviso de privacidad' }),
+  })
+  .refine((v) => v.role !== 'coach' || v.commission_accept === true, {
+    path: ['commission_accept'],
+    message: 'Para ser coach debes aceptar la comisión de FITNESS PRO',
+    when: () => true,
   })
   .refine((v) => v.password === v.confirm, {
     path: ['confirm'],

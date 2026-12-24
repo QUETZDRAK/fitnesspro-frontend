@@ -26,7 +26,7 @@ export function GoogleAuth() {
   const setSession = useAuth((s) => s.setSession); const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<{ credential: string; email?: string } | null>(null)
-  const [role, setRole] = useState<'student' | 'coach'>('student'); const [adult, setAdult] = useState(false); const [accept, setAccept] = useState(false); const [busy, setBusy] = useState(false)
+  const [role, setRole] = useState<'student' | 'coach'>('student'); const [adult, setAdult] = useState(false); const [accept, setAccept] = useState(false); const [commission, setCommission] = useState(false); const [busy, setBusy] = useState(false)
 
   const send = async (credential: string, extra: object = {}) => {
     setError(null); setBusy(true)
@@ -60,7 +60,8 @@ export function GoogleAuth() {
           <RoleCards value={role} onChange={setRole} />
           <div className="field"><label className="check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /> Soy mayor de 18 años.</label></div>
           <div className="field"><label className="check"><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> Acepto los términos de uso y el aviso de privacidad.</label></div>
-          <Button block loading={busy} disabled={!adult || !accept} onClick={() => void send(pending.credential, { role, adult, accept })}>Crear mi cuenta</Button>
+          {role === 'coach' && <div className="field"><label className="check"><input type="checkbox" checked={commission} onChange={(e) => setCommission(e.target.checked)} /> Acepto la comisión de FITNESS PRO sobre los pagos de mis alumnos (después de mi mes de prueba).</label></div>}
+          <Button block loading={busy} disabled={!adult || !accept || (role === 'coach' && !commission)} onClick={() => void send(pending.credential, { role, adult, accept, commission_accept: role === 'coach' ? commission : undefined })}>Crear mi cuenta</Button>
         </div>
       ) : <div ref={box} className="google-btn" />}
     </div>

@@ -81,6 +81,48 @@ export function TransactionsPage() {
   )
 }
 
+const MODE: Record<string, string> = { trial: 'En prueba', charging: 'Cobrando comisión', exempt: 'Sin comisión', pending_acceptance: 'Prueba terminada: falta aceptar' }
+const pctBps = (bps: number) => `${(bps / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })} %`
+
+// Cobro por coach: cobrar o no la comisión, extender o terminar la prueba y cambiar el límite de alumnos de la prueba.
+export function CoachBillingPage() {
+  const { data, loading, error, reload } = useFetch<any>('/admin/coach-billing'); const [sel, setSel] = useState<any>(null)
+  return (
+    <Page title="Cobro a coaches">
+      <p className="muted">Cada coach nuevo tiene un mes de prueba tras ser aprobado: hasta 5 alumnos y sin comisión. Al terminar, debe tener aceptada la comisión y se le descuenta de cada pago. Aquí puedes exentar a un coach, extender o terminar su prueba y cambiar su límite. La comisión general y las personalizadas se cambian en «Comisiones».</p>
+      <Loading loading={loading} error={error}><DataTable rows={data?.data ?? []} empty="Aún no hay coaches registrados." cols={[
+        { key: 'name', label: 'Coach', render: (r: any) => `${r.first_name} ${r.last_name}` }, { key: 'email', label: 'Correo' },
+        { key: 'mode', label: 'Estado', render: (r: any) => MODE[r.billing.mode] ?? r.billing.mode },
+        { key: 'students', label: 'Alumnos activos', render: (r: any) => r.billing.mode === 'trial' ? `${r.billing.active_students} de ${r.billing.trial_student_limit}` : r.billing.active_students },
+        { key: 'trial', label: 'Prueba hasta', render: (r: any) => r.billing.trial_ends_at ? fdate(r.billing.trial_ends_at) : '—' },
+        { key: 'rate', label: 'Comisión hoy', render: (r: any) => pctBps(r.billing.effective_rate_bps) },
+        { key: 'a', label: '', render: (r: any) => <Button variant="ghost" onClick={() => setSel(r)}>Gestionar</Button> }]} /></Loading>
+      {sel && <BillingModal coach={sel} onClose={() => { setSel(null); reload() }} />}
+    </Page>
+  )
+}
+
+function BillingModal({ coach, onClose }: { coach: any; onClose: () => void }) {
+  const { busy, msg, run } = useAction(); const [b, setB] = useState<any>(coach.billing); const [limit, setLimit] = useState(String(coach.billing.trial_student_limit))
+  const save = (body: object, ok: string) => void run(async () => { const r = await api<any>(`/admin/coach-billing/${coach.id}`, { method: 'PUT', body }); setB(r.data) }, ok)
+  return (
+    <Modal title={`${coach.first_name} ${coach.last_name}`} onClose={onClose}><Flash msg={msg} />
+      <p><strong>Estado:</strong> {MODE[b.mode]} · <strong>Comisión hoy:</strong> {pctBps(b.effective_rate_bps)} · <strong>Comisión después de la prueba:</strong> {pctBps(b.standard_rate_bps)}</p>
+      <p className="muted">Alumnos activos: {b.active_students}{b.mode === 'trial' ? ` de ${b.trial_student_limit}` : ''} · Prueba hasta: {b.trial_ends_at ? fdate(b.trial_ends_at) : 'aún no inicia (empieza al aprobar al coach)'}</p>
+      <h3>Comisión</h3>
+      <div className="row">{b.commission_exempt
+        ? <Button loading={busy} onClick={() => save({ commission_exempt: false }, 'Ahora se cobrará la comisión.')}>Volver a cobrar comisión</Button>
+        : <Button variant="ghost" loading={busy} onClick={() => save({ commission_exempt: true }, 'Coach exento: no se le cobrará comisión.')}>No cobrar comisión a este coach</Button>}</div>
+      <h3>Prueba</h3>
+      <div className="row">
+        <Button variant="ghost" loading={busy} onClick={() => save({ trial_days_from_now: Math.max(b.trial_days_left, 0) + 30 }, 'Prueba extendida 30 días.')}>Extender 30 días</Button>
+        <Button variant="ghost" loading={busy} onClick={() => save({ trial_days_from_now: 0 }, 'La prueba terminó.')}>Terminar prueba ahora</Button></div>
+      <div className="field"><label htmlFor="lim">Límite de alumnos durante la prueba</label><input id="lim" type="number" min={1} max={500} value={limit} onChange={(e) => setLimit(e.target.value)} /></div>
+      <Button loading={busy} onClick={() => save({ trial_student_limit: Number(limit) }, 'Límite actualizado.')}>Guardar límite</Button>
+    </Modal>
+  )
+}
+
 export function CommissionsPage() {
   const { data, loading, error, reload } = useFetch<any>('/admin/commissions'); const { busy, msg, run } = useAction(); const d = data?.data
   return (

@@ -27,7 +27,7 @@ const MAP: Record<Role, Record<string, ReactElement>> = {
   },
   admin: {
     '': <A.AdminHome />, usuarios: <A.UsersPage />, coaches: <A.CoachesAdminPage />, verificaciones: <A.CoachesAdminPage onlyPending />, certificados: <A.CertificatesPage />, membresias: <A.AdminMembershipsPage />,
-    transacciones: <A.TransactionsPage />, comisiones: <A.CommissionsPage />, retiros: <A.PayoutsPage />, reportes: <A.ReportsPage />, ejercicios: <A.AdminExercisesPage />, videos: <A.AdminVideosPage />,
+    transacciones: <A.TransactionsPage />, comisiones: <A.CommissionsPage />, 'cobro-coaches': <A.CoachBillingPage />, retiros: <A.PayoutsPage />, reportes: <A.ReportsPage />, ejercicios: <A.AdminExercisesPage />, videos: <A.AdminVideosPage />,
     notificaciones: <X.NotificationsPage />, auditoria: <A.AuditPage />, configuracion: <A.AdminSettingsPage />, 'mi-cuenta': <X.SettingsPage />,
   },
 }

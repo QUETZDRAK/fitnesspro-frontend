@@ -62,6 +62,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { slug: 'certificados', label: 'Certificados', icon: 'file' },
     { slug: 'membresias', label: 'Membresías', icon: 'card' },
     { slug: 'transacciones', label: 'Transacciones', icon: 'wallet' },
+    { slug: 'cobro-coaches', label: 'Cobro a coaches', icon: 'wallet' },
     { slug: 'comisiones', label: 'Comisiones', icon: 'chart' },
     { slug: 'retiros', label: 'Retiros', icon: 'wallet' },
     { slug: 'reportes', label: 'Reportes', icon: 'flag' },

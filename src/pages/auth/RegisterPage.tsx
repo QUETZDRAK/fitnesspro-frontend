@@ -17,10 +17,10 @@ export default function RegisterPage() {
   const role = watch('role'); const birth = watch('birth_date')
   const minor = !!birth && (Date.now() - new Date(birth).getTime()) / 31557600000 < 18
 
-  const onSubmit = handleSubmit(async ({ name, email, password, role, birth_date, guardian_name, guardian_consent }) => {
+  const onSubmit = handleSubmit(async ({ name, email, password, role, birth_date, guardian_name, guardian_consent, commission_accept }) => {
     setError(null)
     try {
-      await api('/auth/register', { method: 'POST', body: { name, email, password, role, accept: true, birth_date: birth_date || null, guardian_name: minor ? guardian_name : null, guardian_consent: minor ? !!guardian_consent : null } })
+      await api('/auth/register', { method: 'POST', body: { name, email, password, role, accept: true, commission_accept: role === 'coach' ? !!commission_accept : undefined, birth_date: birth_date || null, guardian_name: minor ? guardian_name : null, guardian_consent: minor ? !!guardian_consent : null } })
       setDone(true)
     } catch (e) { setError(e instanceof ApiError ? e.message : 'Ocurrió un error inesperado.') }
   })
@@ -42,6 +42,8 @@ export default function RegisterPage() {
         </>}
         <TextField label="Contraseña" type="password" autoComplete="new-password" error={e.password?.message} {...register('password')} />
         <TextField label="Confirmar contraseña" type="password" autoComplete="new-password" error={e.confirm?.message} {...register('confirm')} />
+        {role === 'coach' && <div className="field"><label className="check"><input type="checkbox" {...register('commission_accept')} /> Acepto que, después de mi mes de prueba (hasta 5 alumnos y sin comisión), FITNESS PRO retenga una comisión de cada pago de mis alumnos. Se descuenta automáticamente.</label>
+          {e.commission_accept && <p className="field-error" role="alert">{e.commission_accept.message}</p>}</div>}
         <div className="field"><label className="check"><input type="checkbox" {...register('accept')} /> Acepto los términos de uso y el aviso de privacidad.</label>
           {e.accept && <p className="field-error" role="alert">{e.accept.message}</p>}</div>
         <Button type="submit" block loading={formState.isSubmitting}>Crear cuenta</Button>

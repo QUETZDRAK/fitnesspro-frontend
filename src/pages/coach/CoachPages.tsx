@@ -14,11 +14,30 @@ import { LEVELS, levelLabel, levelOrder } from '../../config/levels'
 const opts = (pairs: string[][]) => pairs.map(([value, label]) => ({ value, label }))
 const toFormData = (v: Record<string, any>) => { const f = new FormData(); Object.entries(v).forEach(([k, x]) => { if (x !== undefined && x !== '' && x !== null) f.append(k, x === true ? '1' : x === false ? '0' : x) }); return f }
 
+const pct = (bps: number) => `${(bps / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })} %`
+
+// Estado de cobro del coach: mes de prueba, comisión vigente o aceptación pendiente.
+function BillingBanner() {
+  const b = useFetch<any>('/coach/billing'); const { busy, msg, run } = useAction(); const d = b.data?.data
+  if (!d) return null
+  return (
+    <div className={`alert ${d.mode === 'pending_acceptance' ? 'alert-error' : ''}`} role="status" style={d.mode === 'pending_acceptance' ? undefined : { border: '1px solid var(--border)', background: 'var(--card)' }}>
+      <Flash msg={msg} />
+      {d.mode === 'trial' && <p style={{ margin: 0 }}><strong>Mes de prueba:</strong> te quedan {d.trial_days_left} días · alumnos activos {d.active_students} de {d.trial_student_limit}. Durante la prueba no se cobra comisión. Después, FITNESS PRO retiene {pct(d.standard_rate_bps)} de cada pago.</p>}
+      {d.mode === 'charging' && <p style={{ margin: 0 }}><strong>Comisión vigente:</strong> FITNESS PRO retiene {pct(d.standard_rate_bps)} de cada pago de tus alumnos y te deposita el resto.</p>}
+      {d.mode === 'exempt' && <p style={{ margin: 0 }}><strong>Cuenta sin comisión:</strong> FITNESS PRO autorizó que no se te cobre porcentaje.</p>}
+      {d.mode === 'pending_acceptance' && <><p style={{ margin: '0 0 .5rem' }}><strong>Tu mes de prueba terminó.</strong> Para seguir recibiendo alumnos nuevos, acepta que FITNESS PRO retenga {pct(d.standard_rate_bps)} de cada pago.</p>
+        <Button loading={busy} onClick={() => void run(async () => { await api('/coach/billing/accept', { method: 'POST', body: {} }); b.reload() }, 'Comisión aceptada.')}>Acepto la comisión</Button></>}
+    </div>
+  )
+}
+
 export function CoachHome() {
   const u = useAuth((s) => s.user)!; const st = useFetch<any>('/coach/stats'); const prof = useFetch<any>('/coach/profile'); const sg = useFetch<any>('/coach/assistant/suggestions'); const s = st.data?.data; const p = prof.data?.data?.profile
   return (
     <Page title={`Hola, ${u.name.split(' ')[0]}`}>
       {p && p.application_status !== 'approved' && <div className="alert alert-error">Tu perfil aún no es público (estado: <strong>{p.application_status}</strong>). Completa tu perfil, sube certificaciones y envía tu solicitud.</div>}
+      <BillingBanner />
       <Loading loading={st.loading} error={st.error}>{s?.active_students !== undefined && <div className="stats">
         <Stat label="Alumnos activos" value={s.active_students} /><Stat label="Alumnos nuevos (30 d)" value={s.new_students_30d} /><Stat label="Rutinas asignadas" value={s.routines_assigned} /><Stat label="Entrenamientos (7 d)" value={s.workouts_logged_7d} />
         <Stat label="Membresías activas" value={s.memberships_active} /><Stat label="Por vencer (7 d)" value={s.memberships_expiring_7d} /><Stat label="Sesiones próximas" value={s.upcoming} /><Stat label="Valoración" value={`${Number(s.rating_avg ?? 0).toFixed(1)} (${s.rating_count ?? 0})`} /></div>}</Loading>
