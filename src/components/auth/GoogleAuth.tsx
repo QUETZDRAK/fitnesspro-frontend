@@ -49,7 +49,10 @@ export function GoogleAuth() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (!CLIENT_ID) return null
+  if (!CLIENT_ID) return (
+    <div className="google-auth"><div className="or-sep"><span>o</span></div>
+      <Button block variant="ghost" disabled title="Falta configurar el ID de cliente de Google">Continuar con Google · próximamente</Button></div>
+  )
   return (
     <div className="google-auth">
       <div className="or-sep"><span>o</span></div>

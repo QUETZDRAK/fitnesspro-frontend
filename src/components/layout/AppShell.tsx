@@ -36,7 +36,7 @@ export function AppShell({ role }: { role: Role }) {
       </aside>
       <div className="main">
         <header className="topbar">
-          <span className="muted">{ROLE_LABEL[role]} · {user?.name}</span>
+          <span className="topbar-id"><span className="topbar-logo"><Logo size={30} /></span><span className="muted">{ROLE_LABEL[role]} · {user?.name}</span></span>
           <span className="topbar-actions">
             <Button variant="ghost" onClick={toggle} aria-label="Cambiar tema">
               {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}

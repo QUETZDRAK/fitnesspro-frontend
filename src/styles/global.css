@@ -196,3 +196,12 @@ a:hover { text-decoration: underline; }
 html { -webkit-text-size-adjust: 100%; }
 a, button, select, summary, label.role-card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior-y: none; }
+
+.topbar-id { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.topbar-logo { display: none; }
+@media (max-width: 860px) {
+  .topbar { flex-wrap: nowrap; }
+  .topbar-logo { display: inline-flex; flex: none; }
+  .topbar-logo .logo { font-size: 1.1rem; gap: .45rem; }
+  .topbar-id .muted { display: none; }
+}

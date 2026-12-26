@@ -129,7 +129,7 @@ function PlanDetail({ id, onClose }: { id: number; onClose: () => void }) {
 }
 
 function RoutineEditor({ planId, routine, onClose }: { planId: number; routine: any; onClose: () => void }) {
-  const lib = useFetch<any>('/exercises?per_page=50'); const { busy, msg, run } = useAction()
+  const lib = useFetch<any>('/exercises?per_page=300'); const { busy, msg, run } = useAction()
   const [name, setName] = useState(routine.name ?? ''); const [day, setDay] = useState(routine.day_of_week ?? ''); const [note, setNote] = useState('')
   const [rows, setRows] = useState<any[]>(routine.exercises?.map((e: any) => ({ exercise_id: e.exercise_id, sets: e.sets, reps: e.reps, rest_seconds: e.rest_seconds ?? '', target_load: e.target_load ?? '', instructions: e.instructions ?? '' })) ?? [{ exercise_id: '', sets: 3, reps: '10', rest_seconds: 60 }])
   const upd = (i: number, k: string, v: any) => setRows((p) => p.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
@@ -138,7 +138,7 @@ function RoutineEditor({ planId, routine, onClose }: { planId: number; routine: 
       <div className="field"><label>Nombre<input value={name} onChange={(e) => setName(e.target.value)} /></label></div>
       <div className="field"><label>Día de la semana (1=lunes … 7=domingo)<input type="number" min={1} max={7} value={day} onChange={(e) => setDay(e.target.value)} /></label></div>
       {rows.map((r, i) => <Card key={i}><div className="filters">
-        <div className="field"><label>Ejercicio<select value={r.exercise_id} onChange={(e) => upd(i, 'exercise_id', Number(e.target.value))}><option value="">Selecciona…</option>{lib.data?.data?.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
+        <div className="field"><label>Ejercicio<select value={r.exercise_id} onChange={(e) => upd(i, 'exercise_id', Number(e.target.value))}><option value="">Selecciona…</option>{lib.data?.data?.map((x: any) => <option key={x.id} value={x.id}>{x.has_video ? '▶ ' : ''}{x.category_name} · {x.name}</option>)}</select></label></div>
         <div className="field"><label>Series<input type="number" value={r.sets} onChange={(e) => upd(i, 'sets', Number(e.target.value))} /></label></div>
         <div className="field"><label>Repeticiones<input value={r.reps} onChange={(e) => upd(i, 'reps', e.target.value)} /></label></div>
         <div className="field"><label>Descanso (s)<input type="number" value={r.rest_seconds} onChange={(e) => upd(i, 'rest_seconds', e.target.value === '' ? '' : Number(e.target.value))} /></label></div>
@@ -177,6 +177,7 @@ export function VideosPage() {
   const submit = async () => {
     setErrs('')
     if (!file) return setErrs('Elige el archivo de video.')
+    if (file.size > 100 * 1048576) return setErrs('El video pesa más de 100 MB. Grábalo más corto o en menor calidad.')
     if (exId === 'new' && name.trim().length < 2) return setErrs('Escribe el nombre del ejercicio.')
     const ok = await run(async () => {
       let id = exId === 'new' ? 0 : Number(exId); let title = exercises.find((x: any) => String(x.id) === exId)?.name ?? name.trim()
@@ -195,11 +196,11 @@ export function VideosPage() {
         {exId === 'new' && <><div className="field"><label htmlFor="exn">Nombre del ejercicio</label><input id="exn" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} placeholder="Ej. Press de banca plano" /></div>
           <div className="field"><label htmlFor="ext">3. Técnica (cómo se hace)</label><textarea id="ext" rows={4} value={technique} maxLength={5000} onChange={(e) => setTechnique(e.target.value)} placeholder="Posición inicial, recorrido, respiración, errores a evitar…" /></div></>}
         <div className="field"><label htmlFor="vis">Quién puede verlo</label><select id="vis" value={visibility} onChange={(e) => setVisibility(e.target.value)}><option value="private">Solo mis alumnos con plan que incluya videos</option><option value="public">Público</option></select></div>
-        <div className="field"><label htmlFor="vf">4. Video (MP4, WebM o MOV, máx. 200 MB)</label><input id="vf" type="file" accept="video/mp4,video/webm,video/quicktime" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+        <div className="field"><label htmlFor="vf">4. Video (MP4, WebM o MOV, máx. 100 MB)</label><input id="vf" type="file" accept="video/mp4,video/webm,video/quicktime" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
         <Button loading={busy} onClick={() => void submit()}>Subir técnica</Button>
       </Card>
       <h2>Mis videos</h2>
-      <Loading loading={loading} error={error}><DataTable rows={data?.data ?? []} empty="Aún no subes videos." cols={[{ key: 'title', label: 'Título' }, { key: 'visibility', label: 'Visibilidad', render: (r: any) => r.visibility === 'public' ? 'Público' : 'Privado' }, { key: 'size_bytes', label: 'Tamaño', render: (r: any) => `${(r.size_bytes / 1048576).toFixed(1)} MB` },
+      <Loading loading={loading} error={error}><DataTable rows={data?.data ?? []} empty="Aún no subes videos." cols={[{ key: 'title', label: 'Título' }, { key: 'exercise_name', label: 'Ejercicio vinculado', render: (r: any) => r.exercise_name ?? 'Sin ejercicio' }, { key: 'visibility', label: 'Visibilidad', render: (r: any) => r.visibility === 'public' ? 'Público' : 'Privado' }, { key: 'size_bytes', label: 'Tamaño', render: (r: any) => `${(r.size_bytes / 1048576).toFixed(1)} MB` },
         { key: 'a', label: '', render: (r: any) => <Confirm label="Eliminar" text="¿Eliminar este video?" onYes={() => void run(async () => { await api(`/coach/videos/${r.id}`, { method: 'DELETE' }); reload() }, 'Video eliminado.')} /> }]} /></Loading>
     </Page>
   )

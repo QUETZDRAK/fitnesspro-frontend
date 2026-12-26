@@ -2,16 +2,31 @@
 <html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#08080B" />
+    <meta name="application-name" content="FITNESS PRO" />
+    <meta name="apple-mobile-web-app-title" content="FITNESS PRO" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta property="og:title" content="FITNESS PRO" />
+    <meta property="og:site_name" content="FITNESS PRO" />
     <meta property="og:image" content="/brand/fitnesspro-logo.png" />
     <meta name="description" content="FITNESS PRO: encuentra coaches certificados, contrata planes y entrena con seguimiento real." />
     <title>FITNESS PRO</title>
+    <style>
+      html, body { margin: 0; background: #08080B; }
+      .boot { min-height: 100dvh; display: grid; place-items: center; align-content: center; gap: 1rem; color: #8B8E9B; font: 600 .9rem system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+      .boot img { width: min(280px, 70vw); height: auto; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot"><img src="/brand/fitnesspro-logo.png" alt="FITNESS PRO" width="280" height="194" /><span>Cargando…</span></div></div>
+    <noscript>FITNESS PRO necesita JavaScript para funcionar.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
